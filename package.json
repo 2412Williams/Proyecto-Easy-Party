@@ -1,0 +1,24 @@
+{
+  "name": "proyecto-easy-party",
+  "version": "1.0.0",
+  "description": "Un buen sistema de software no comienza con código; comienza con una comprensión clara, ordenada y validada del problema y de las necesidades de sus usuarios.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/2412Williams/Proyecto-Easy-Party.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/2412Williams/Proyecto-Easy-Party/issues"
+  },
+  "homepage": "https://github.com/2412Williams/Proyecto-Easy-Party#readme",
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
