@@ -15,4 +15,6 @@ const sequelize = new Sequelize(
         dialect: 'mysql',
         logging: false, // true si quieres ver el SQL que genera Sequelize por consola
     }
+    
 );
+module.exports = sequelize;

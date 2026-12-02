@@ -19,7 +19,11 @@
   },
   "homepage": "https://github.com/2412Williams/Proyecto-Easy-Party#readme",
   "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "json-server": "^1.0.0-beta.15"
+    "json-server": "^1.0.0-beta.15",
+    "mysql2": "^3.26.0",
+    "sequelize": "^6.37.8"
   }
 }
