@@ -1,20 +1,30 @@
-// src/config/database.js
-// Conexión única a MySQL usando Sequelize (ORM).
-// Sequelize va a leer las entidades (models) y crear/actualizar las tablas
-// automáticamente a partir de ellas: no se escribe SQL a mano.
 
+// src/config/database.js
 require('dotenv').config();
+
 const { Sequelize } = require('sequelize');
 
-const sequelize = new Sequelize(
-    process.env.DB_NAME || 'easyparty',
-    process.env.DB_USER || 'root',
-    process.env.DB_PASSWORD || 'Biblioteca2026*',
-    {
-        host: process.env.DB_HOST || 'localhost',
-        dialect: 'mysql',
-        logging: false, // true si quieres ver el SQL que genera Sequelize por consola
-    }
-    
-);
+let sequelize;
+
+if (process.env.NODE_ENV === 'test') {
+    // Base de datos temporal exclusiva para las pruebas
+    sequelize = new Sequelize({
+        dialect: 'sqlite',
+        storage: ':memory:',
+        logging: false,
+    });
+} else {
+    // Base de datos MySQL para la aplicación normal
+    sequelize = new Sequelize(
+        process.env.DB_NAME || 'easyparty',
+        process.env.DB_USER || 'root',
+        process.env.DB_PASSWORD || '',
+        {
+            host: process.env.DB_HOST || 'localhost',
+            dialect: 'mysql',
+            logging: false,
+        }
+    );
+}
+
 module.exports = sequelize;

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi panel — Easy Party</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="ep-header" id="header"></header>
+
+<main>
+    <h1>Mi panel de proveedor</h1>
+    <div id="mensaje"></div>
+
+    <h2>Mi perfil</h2>
+    <div class="card">
+        <form id="form-perfil">
+            <div class="form-group"><label>Nombre del negocio</label><input type="text" id="p-nombre_negocio"></div>
+            <div class="form-group"><label>Descripción</label><textarea id="p-descripcion" rows="3"></textarea></div>
+            <div class="form-group"><label>Ubicación</label><input type="text" id="p-ubicacion"></div>
+            <button class="btn" type="submit">Guardar perfil</button>
+        </form>
+    </div>
+
+    <h2>Mis servicios</h2>
+    <div class="card">
+        <form id="form-servicio">
+            <div class="form-group"><label>Categoría</label><select id="s-categoria"></select></div>
+            <div class="form-group"><label>Nombre del servicio</label><input type="text" id="s-nombre" required></div>
+            <div class="form-group"><label>Descripción</label><textarea id="s-descripcion" rows="2"></textarea></div>
+            <div class="form-group"><label>Precio (S/)</label><input type="number" id="s-precio" step="0.01" required></div>
+            <button class="btn" type="submit">Agregar servicio</button>
+        </form>
+    </div>
+    <div id="lista-servicios"></div>
+
+    <h2>Mi disponibilidad</h2>
+    <div class="card">
+        <form id="form-disponibilidad">
+            <div class="form-group"><label>Fecha</label><input type="date" id="d-fecha" required></div>
+            <div class="form-group">
+                <label>Estado</label>
+                <select id="d-estado"><option value="reservado">Ocupado / no disponible</option><option value="disponible">Disponible</option></select>
+            </div>
+            <button class="btn" type="submit">Actualizar fecha</button>
+        </form>
+    </div>
+
+    <h2>Solicitudes recibidas</h2>
+    <div id="lista-solicitudes"></div>
+</main>
+
+<script src="js/common.js"></script>
+<script src="js/panel-proveedor.js"></script>
+</body>
+</html>

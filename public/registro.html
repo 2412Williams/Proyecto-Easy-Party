@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registrarse — Easy Party</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="ep-header" id="header"></header>
+
+<main class="auth-box">
+    <div class="card">
+        <h1>Crear cuenta</h1>
+        <div id="mensaje"></div>
+        <form id="form-registro">
+            <div class="form-group">
+                <label for="tipo">Tipo de cuenta</label>
+                <select id="tipo" required>
+                    <option value="cliente">Cliente — quiero organizar una fiesta</option>
+                    <option value="proveedor">Proveedor — quiero ofrecer un servicio</option>
+                </select>
+            </div>
+            <div class="form-group"><label>Nombres</label><input type="text" id="nombre" required></div>
+            <div class="form-group"><label>Apellidos</label><input type="text" id="apellido" required></div>
+            <div class="form-group"><label>Correo electrónico</label><input type="email" id="correo" required></div>
+            <div class="form-group"><label>Teléfono</label><input type="tel" id="telefono"></div>
+            <div class="form-group"><label>Contraseña</label><input type="password" id="contrasena" required minlength="6"></div>
+
+            <div id="campos-proveedor" style="display:none;">
+                <div class="form-group"><label>Nombre del negocio</label><input type="text" id="nombre_negocio"></div>
+                <div class="form-group"><label>Descripción</label><textarea id="descripcion" rows="3"></textarea></div>
+                <div class="form-group"><label>Ubicación</label><input type="text" id="ubicacion" placeholder="Ej. Abancay"></div>
+            </div>
+
+            <label><input type="checkbox" id="acepta" required> Acepto los términos de uso</label>
+            <br><br>
+            <button type="submit" class="btn">Registrarme</button>
+        </form>
+    </div>
+</main>
+
+<script src="js/common.js"></script>
+<script src="js/registro.js"></script>
+</body>
+</html>

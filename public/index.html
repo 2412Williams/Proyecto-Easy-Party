@@ -1,11 +1,35 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Easy Party — Encuentra todo para tu fiesta</title>
+<link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-    <h1>Easy Party</h1>
+<header class="ep-header" id="header"></header>
+
+<main>
+    <h1>Encuentra todo para tu próxima fiesta</h1>
+    <p>Salones, DJs, catering, decoración y más, en un solo lugar.</p>
+
+    <form class="filtros" id="form-filtros">
+        <input type="text" id="f-nombre" placeholder="Buscar por nombre o servicio...">
+        <select id="f-categoria"><option value="">Todas las categorías</option></select>
+        <input type="text" id="f-ubicacion" placeholder="Ubicación">
+        <input type="number" id="f-precio-min" placeholder="Precio mín.">
+        <input type="number" id="f-precio-max" placeholder="Precio máx.">
+        <input type="date" id="f-fecha">
+        <button type="submit" class="btn">Buscar</button>
+    </form>
+
+    <div id="mensaje"></div>
+    <div class="grid-cards" id="resultados"></div>
+</main>
+
+<footer>Easy Party © 2026 — Proyecto académico, Ingeniería de Software I</footer>
+
+<script src="js/common.js"></script>
+<script src="js/catalogo.js"></script>
 </body>
 </html>

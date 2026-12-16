@@ -8,8 +8,20 @@ const Proveedor = sequelize.define('Proveedor', {
         primaryKey: true,
         autoIncrement: true,
     },
-    descripcion: { type: DataTypes.TEXT },
-    ubicacion: { type: DataTypes.STRING(150) },
+    id_usuario: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+    },
+    nombre_negocio: {
+        type: DataTypes.STRING(150),
+        allowNull: false,
+    },
+    descripcion: {
+        type: DataTypes.TEXT,
+    },
+    ubicacion: {
+        type: DataTypes.STRING(150),
+    },
     estado_aprobacion: {
         type: DataTypes.ENUM('pendiente', 'aprobado', 'rechazado'),
         allowNull: false,

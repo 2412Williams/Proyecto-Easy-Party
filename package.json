@@ -1,29 +1,29 @@
 {
   "name": "proyecto-easy-party",
   "version": "1.0.0",
-  "description": "Un buen sistema de software no comienza con código; comienza con una comprensión clara, ordenada y validada del problema y de las necesidades de sus usuarios.",
-  "main": "index.js",
+  "description": "Easy Party - Plataforma web para la organización integral de fiestas y eventos",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "jest"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/2412Williams/Proyecto-Easy-Party.git"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
-  "bugs": {
-    "url": "https://github.com/2412Williams/Proyecto-Easy-Party/issues"
-  },
-  "homepage": "https://github.com/2412Williams/Proyecto-Easy-Party#readme",
   "dependencies": {
+    "bcrypt": "^5.1.1",
     "cors": "^2.8.6",
-    "dotenv": "^18.0.10",
-    "express": "^5.3.0",
-    "json-server": "^1.0.0-beta.15",
-    "mysql2": "^3.26.0",
+    "dotenv": "^16.6.1",
+    "express": "^4.22.3",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.11.0",
     "sequelize": "^6.37.8"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "sqlite3": "^5.1.7",
+    "supertest": "^7.3.2"
+  },
+  "allowScripts": {
+    "bcrypt@5.1.1": true,
+    "sqlite3@5.1.7": true
   }
 }
