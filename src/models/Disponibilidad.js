@@ -18,7 +18,6 @@ const Disponibilidad = sequelize.define('Disponibilidad', {
     tableName: 'disponibilidad',
     timestamps: false,
     indexes: [
-        // RN-001: un proveedor no puede tener dos registros para la misma fecha
         { unique: true, fields: ['id_proveedor', 'fecha'] },
     ],
 });
