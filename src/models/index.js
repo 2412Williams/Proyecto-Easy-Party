@@ -56,7 +56,7 @@ Resena.belongsTo(Reserva, { foreignKey: 'id_reserva' });
 
 async function sincronizarBaseDeDatos() {
     await sequelize.authenticate();
-    await sequelize.sync({ alter: true });
+    await sequelize.sync();
 
     // Siembra inicial de categorías si la tabla está vacía
     const total = await CategoriaServicio.count();
