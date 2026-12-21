@@ -1,7 +1,8 @@
 // src/controllers/providerController.js
-const { Proveedor, Servicio, CategoriaServicio, Disponibilidad, Reserva, Usuario } = require('../models');
+const fs = require('fs');
+const path = require('path');
+const { Proveedor, Servicio, CategoriaServicio, Disponibilidad, Reserva, Usuario, Foto } = require('../models');
 
-// Helper: obtiene el registro de Proveedor del usuario autenticado (RN05: solo su propia cuenta)
 async function obtenerMiProveedor(req, res) {
     const proveedor = await Proveedor.findOne({ where: { id_usuario: req.usuario.id_usuario } });
     if (!proveedor) {
@@ -11,19 +12,28 @@ async function obtenerMiProveedor(req, res) {
     return proveedor;
 }
 
-// RF08 — CU06 Gestionar perfil y servicios: actualizar datos del perfil
+// Convierte un link normal de YouTube en uno embebible; si no es de YouTube, lo deja igual
+function normalizarVideoUrl(url) {
+    if (!url) return url;
+    const watch = url.match(/youtube\.com\/watch\?v=([\w-]+)/);
+    const corto = url.match(/youtu\.be\/([\w-]+)/);
+    const id = (watch && watch[1]) || (corto && corto[1]);
+    return id ? `https://www.youtube.com/embed/${id}` : url;
+}
+
 async function actualizarPerfil(req, res) {
     const proveedor = await obtenerMiProveedor(req, res);
     if (!proveedor) return;
     try {
-        const { nombre_negocio, descripcion, ubicacion } = req.body;
-        if (nombre_negocio === '' ) {
+        const { nombre_negocio, descripcion, ubicacion, video_url } = req.body;
+        if (nombre_negocio === '') {
             return res.status(400).json({ error: 'El nombre del negocio no puede quedar vacío.' });
         }
         await proveedor.update({
             nombre_negocio: nombre_negocio ?? proveedor.nombre_negocio,
             descripcion: descripcion ?? proveedor.descripcion,
             ubicacion: ubicacion ?? proveedor.ubicacion,
+            video_url: video_url !== undefined ? normalizarVideoUrl(video_url) : proveedor.video_url,
         });
         return res.json({ mensaje: 'Perfil actualizado correctamente.', proveedor });
     } catch (error) {
@@ -31,7 +41,48 @@ async function actualizarPerfil(req, res) {
     }
 }
 
-// RF08 — crear un servicio nuevo
+// RF08 — subir una foto real del proveedor (multer ya dejó el archivo guardado en disco)
+async function subirFoto(req, res) {
+    const proveedor = await obtenerMiProveedor(req, res);
+    if (!proveedor) return;
+    try {
+        if (!req.file) {
+            return res.status(400).json({ error: 'No se recibió ningún archivo de imagen.' });
+        }
+        const url = `/uploads/proveedores/${req.file.filename}`;
+        const totalFotos = await Foto.count({ where: { id_proveedor: proveedor.id_proveedor } });
+        const foto = await Foto.create({ id_proveedor: proveedor.id_proveedor, url, orden: totalFotos });
+        return res.status(201).json({ mensaje: 'Foto subida correctamente.', foto });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ error: 'Error al subir la foto.' });
+    }
+}
+
+async function eliminarFoto(req, res) {
+    const proveedor = await obtenerMiProveedor(req, res);
+    if (!proveedor) return;
+    try {
+        const foto = await Foto.findOne({ where: { id_foto: req.params.id, id_proveedor: proveedor.id_proveedor } });
+        if (!foto) return res.status(404).json({ error: 'Foto no encontrada.' });
+
+        const rutaArchivo = path.join(__dirname, '..', '..', 'public', foto.url);
+        fs.unlink(rutaArchivo, () => {}); // si el archivo no existe, se ignora el error
+
+        await foto.destroy();
+        return res.json({ mensaje: 'Foto eliminada.' });
+    } catch (error) {
+        return res.status(500).json({ error: 'Error al eliminar la foto.' });
+    }
+}
+
+async function misFotos(req, res) {
+    const proveedor = await obtenerMiProveedor(req, res);
+    if (!proveedor) return;
+    const fotos = await Foto.findAll({ where: { id_proveedor: proveedor.id_proveedor }, order: [['orden', 'ASC']] });
+    return res.json({ fotos });
+}
+
 async function crearServicio(req, res) {
     const proveedor = await obtenerMiProveedor(req, res);
     if (!proveedor) return;
@@ -49,7 +100,6 @@ async function crearServicio(req, res) {
     }
 }
 
-// RF08 — editar o desactivar un servicio propio
 async function actualizarServicio(req, res) {
     const proveedor = await obtenerMiProveedor(req, res);
     if (!proveedor) return;
@@ -67,7 +117,7 @@ async function actualizarServicio(req, res) {
             nombre: nombre ?? servicio.nombre,
             descripcion: descripcion ?? servicio.descripcion,
             precio: precio ?? servicio.precio,
-            activo: activo ?? servicio.activo, // A2: al desactivar, deja de verse en el catálogo
+            activo: activo ?? servicio.activo,
         });
         return res.json({ mensaje: 'Servicio actualizado.', servicio });
     } catch (error) {
@@ -75,17 +125,15 @@ async function actualizarServicio(req, res) {
     }
 }
 
-// RF09 — CU07 Gestionar disponibilidad
 async function actualizarDisponibilidad(req, res) {
     const proveedor = await obtenerMiProveedor(req, res);
     if (!proveedor) return;
     try {
-        const { fecha, estado } = req.body; // estado: 'disponible' | 'reservado'
+        const { fecha, estado } = req.body;
         if (!fecha || !['disponible', 'reservado'].includes(estado)) {
             return res.status(400).json({ error: 'Fecha y estado (disponible/reservado) son obligatorios.' });
         }
 
-        // Si la fecha tiene una solicitud aceptada, no se puede liberar (flujo alterno del CU07)
         const reservaAceptada = await Reserva.findOne({
             where: { fecha_evento: fecha, estado: 'aceptada' },
             include: [{ association: 'Servicio', where: { id_proveedor: proveedor.id_proveedor } }],
@@ -106,7 +154,6 @@ async function actualizarDisponibilidad(req, res) {
     }
 }
 
-// RF11 — CU09 Atender solicitud: listar solicitudes recibidas
 async function listarSolicitudesRecibidas(req, res) {
     const proveedor = await obtenerMiProveedor(req, res);
     if (!proveedor) return;
@@ -124,12 +171,11 @@ async function listarSolicitudesRecibidas(req, res) {
     }
 }
 
-// RF11 — CU09 Atender solicitud: aceptar o rechazar
 async function responderSolicitud(req, res) {
     const proveedor = await obtenerMiProveedor(req, res);
     if (!proveedor) return;
     try {
-        const { decision, motivo } = req.body; // decision: 'aceptada' | 'rechazada'
+        const { decision, motivo } = req.body;
         if (!['aceptada', 'rechazada'].includes(decision)) {
             return res.status(400).json({ error: 'La decisión debe ser "aceptada" o "rechazada".' });
         }
@@ -144,7 +190,6 @@ async function responderSolicitud(req, res) {
         }
 
         if (decision === 'aceptada') {
-            // Verifica que la fecha no haya sido aceptada por otra solicitud mientras tanto
             const conflicto = await Reserva.findOne({
                 where: { fecha_evento: reserva.fecha_evento, estado: 'aceptada' },
                 include: [{ association: 'Servicio', where: { id_proveedor: proveedor.id_proveedor } }],
@@ -158,48 +203,15 @@ async function responderSolicitud(req, res) {
         }
 
         await reserva.update({ estado: decision, motivo_rechazo: decision === 'rechazada' ? (motivo || '') : null });
-        // RF17 (Could have): aquí se dispararía el envío de correo al cliente (CU17).
 
         return res.json({ mensaje: `Solicitud ${decision}.`, reserva });
     } catch (error) {
         return res.status(500).json({ error: 'Error al responder la solicitud.' });
     }
 }
-// RF08 — Listar todos los servicios del proveedor autenticado
-async function listarMisServicios(req, res) {
-    try {
-        const proveedor = await Proveedor.findOne({
-            where: { id_usuario: req.usuario.id_usuario }
-        });
-
-        if (!proveedor) {
-            return res.status(404).json({
-                error: 'No se encontró un perfil de proveedor para esta cuenta.'
-            });
-        }
-
-        const servicios = await Servicio.findAll({
-            where: { id_proveedor: proveedor.id_proveedor },
-            include: [{ model: CategoriaServicio }],
-            order: [['id_servicio', 'DESC']]
-        });
-
-        return res.json({ servicios });
-
-    } catch (error) {
-        console.error(error);
-        return res.status(500).json({
-            error: 'Error al consultar tus servicios.'
-        });
-    }
-}
 
 module.exports = {
-    actualizarPerfil,
-    crearServicio,
-    listarMisServicios,
-    actualizarServicio,
-    actualizarDisponibilidad,
-    listarSolicitudesRecibidas,
-    responderSolicitud,
+    actualizarPerfil, crearServicio, actualizarServicio,
+    actualizarDisponibilidad, listarSolicitudesRecibidas, responderSolicitud,
+    subirFoto, eliminarFoto, misFotos,
 };

@@ -2,59 +2,89 @@ renderHeader('header');
 
 const idProveedor = new URLSearchParams(window.location.search).get('id');
 const sesion = getSesion();
+let modalReserva;
 
 function filaServicio(s) {
+    const puedeReservar = sesion && sesion.usuario.tipo === 'cliente';
+    const nombreCat = s.CategoriaServicio ? s.CategoriaServicio.nombre : '';
     return `
-        <div class="card" style="display:flex;justify-content:space-between;align-items:center;">
+        <div class="servicio-item">
             <div>
-                <strong>${s.nombre}</strong> (${s.CategoriaServicio ? s.CategoriaServicio.nombre : ''})<br>
-                <small>${s.descripcion || ''}</small>
+                <strong>${s.nombre}</strong>
+                <span class="categoria-pill ${claseCategoria(nombreCat)}">${nombreCat}</span>
+                <br><small class="text-muted">${s.descripcion || ''}</small>
             </div>
-            <div style="text-align:right;">
-                <p><strong>S/ ${Number(s.precio).toFixed(2)}</strong></p>
-                ${sesion && sesion.usuario.tipo === 'cliente'
-                    ? `<button class="btn" onclick="seleccionarServicio(${s.id_servicio}, '${s.nombre.replace(/'/g, '')}')">Reservar</button>`
-                    : ''}
+            <div class="text-end">
+                <p class="mb-1 fw-bold" style="color:var(--ep-morado)">S/ ${Number(s.precio).toFixed(2)}</p>
+                ${puedeReservar
+                    ? `<button class="btn btn-ep btn-sm" onclick="seleccionarServicio(${s.id_servicio}, '${s.nombre.replace(/'/g, '')}')"><i class="bi bi-calendar-plus"></i> Reservar</button>`
+                    : (!sesion ? `<a href="login.html" class="btn btn-outline-ep btn-sm">Inicia sesión para reservar</a>` : '')}
             </div>
         </div>`;
 }
 
 function filaResena(r) {
-    return `<div class="card"><span class="rating">${'★'.repeat(r.calificacion)}${'☆'.repeat(5 - r.calificacion)}</span><p>${r.comentario || ''}</p></div>`;
+    return `
+        <div class="border-bottom py-2">
+            <div>${estrellas(r.calificacion)}</div>
+            <p class="mb-0 text-muted">${r.comentario || ''}</p>
+        </div>`;
+}
+
+function galeriaHtml(proveedor) {
+    const fotos = proveedor.Fotos && proveedor.Fotos.length ? proveedor.Fotos : [{ url: imagenRespaldo(proveedor.id_proveedor, 900, 500) }];
+    const indicadores = fotos.map((f, i) =>
+        `<button type="button" data-bs-target="#carouselPerfil" data-bs-slide-to="${i}" class="${i === 0 ? 'active' : ''}"></button>`).join('');
+    const items = fotos.map((f, i) =>
+        `<div class="carousel-item ${i === 0 ? 'active' : ''}"><img src="${f.url}" alt="Foto de ${proveedor.nombre_negocio}"></div>`).join('');
+
+    return `
+        <div id="carouselPerfil" class="carousel slide ep-carousel mb-4" data-bs-ride="${fotos.length > 1 ? 'carousel' : 'false'}">
+            ${fotos.length > 1 ? `<div class="carousel-indicators">${indicadores}</div>` : ''}
+            <div class="carousel-inner">${items}</div>
+            ${fotos.length > 1 ? `
+                <button class="carousel-control-prev" type="button" data-bs-target="#carouselPerfil" data-bs-slide="prev"><span class="carousel-control-prev-icon"></span></button>
+                <button class="carousel-control-next" type="button" data-bs-target="#carouselPerfil" data-bs-slide="next"><span class="carousel-control-next-icon"></span></button>
+            ` : ''}
+        </div>`;
+}
+
+function videoHtml(proveedor) {
+    const embed = urlVideoEmbebible(proveedor.video_url);
+    if (!embed) return '';
+    return `
+        <h2 class="h5 fw-semibold mb-3"><i class="bi bi-camera-reels"></i> Video de presentación</h2>
+        <div class="ep-video-wrapper mb-4"><iframe src="${embed}" allowfullscreen loading="lazy"></iframe></div>`;
 }
 
 async function cargarPerfil() {
     try {
         const { proveedor, resenas } = await apiFetch(`/catalogo/${idProveedor}`);
-        const servicios = (proveedor.Servicios || []).map(filaServicio).join('') || '<p>Este proveedor aún no publicó servicios.</p>';
-        const listaResenas = resenas.length ? resenas.map(filaResena).join('') : '<p>Aún no hay reseñas.</p>';
+        const servicios = (proveedor.Servicios || []).map(filaServicio).join('') || '<p class="text-muted">Este proveedor aún no publicó servicios.</p>';
+        const listaResenas = resenas.length ? resenas.map(filaResena).join('') : '<p class="text-muted">Aún no hay reseñas.</p>';
 
         document.getElementById('contenido').innerHTML = `
-            <h1>${proveedor.nombre_negocio}</h1>
-            <p>${proveedor.ubicacion || ''}</p>
-            <p>${proveedor.descripcion || ''}</p>
-            <p class="rating">★ ${Number(proveedor.promedio_calificacion || 0).toFixed(1)}</p>
-
-            <h2>Servicios</h2>
-            ${servicios}
-
-            <div class="card" id="form-reserva-box" style="display:none;">
-                <h2>Solicitar reserva: <span id="nombre-servicio"></span></h2>
-                <form id="form-reserva">
-                    <input type="hidden" id="id_servicio">
-                    <div class="form-group"><label>Fecha del evento</label><input type="date" id="fecha_evento" required></div>
-                    <div class="form-group"><label>Tipo de evento</label><input type="text" id="tipo_evento" placeholder="Cumpleaños, matrimonio, etc."></div>
-                    <div class="form-group"><label>Número de invitados</label><input type="number" id="invitados"></div>
-                    <div class="form-group"><label>Lugar</label><input type="text" id="lugar"></div>
-                    <div class="form-group"><label>Detalles adicionales</label><textarea id="detalles" rows="3"></textarea></div>
-                    <button type="submit" class="btn">Enviar solicitud</button>
-                </form>
+            ${galeriaHtml(proveedor)}
+            <div class="perfil-banner">
+                <h1>${proveedor.nombre_negocio}</h1>
+                <p class="mb-1"><i class="bi bi-geo-alt"></i> ${proveedor.ubicacion || ''}</p>
+                <p class="mb-2">${estrellas(proveedor.promedio_calificacion)} <span>(${Number(proveedor.promedio_calificacion || 0).toFixed(1)})</span></p>
+                <p class="mb-0 opacity-75">${proveedor.descripcion || ''}</p>
             </div>
 
-            <h2>Reseñas de clientes</h2>
-            ${listaResenas}
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    ${videoHtml(proveedor)}
+                    <h2 class="h5 fw-semibold mb-3"><i class="bi bi-list-check"></i> Servicios</h2>
+                    ${servicios}
+                </div>
+                <div class="col-lg-4">
+                    <h2 class="h5 fw-semibold mb-3"><i class="bi bi-chat-quote"></i> Reseñas de clientes</h2>
+                    <div class="card p-3">${listaResenas}</div>
+                </div>
+            </div>
         `;
-
+        modalReserva = new bootstrap.Modal(document.getElementById('modalReserva'));
         document.getElementById('form-reserva').addEventListener('submit', enviarReserva);
     } catch (err) {
         mostrarMensaje('mensaje', err.message, 'error');
@@ -62,11 +92,9 @@ async function cargarPerfil() {
 }
 
 function seleccionarServicio(id, nombre) {
-    if (!sesion) { window.location.href = 'login.html'; return; }
     document.getElementById('id_servicio').value = id;
     document.getElementById('nombre-servicio').textContent = nombre;
-    document.getElementById('form-reserva-box').style.display = 'block';
-    document.getElementById('form-reserva-box').scrollIntoView({ behavior: 'smooth' });
+    modalReserva.show();
 }
 
 async function enviarReserva(e) {
@@ -81,8 +109,8 @@ async function enviarReserva(e) {
     };
     try {
         const data = await apiFetch('/reservas', { method: 'POST', body: JSON.stringify(body) });
+        modalReserva.hide();
         mostrarMensaje('mensaje', data.mensaje, 'exito');
-        document.getElementById('form-reserva-box').style.display = 'none';
         window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
         mostrarMensaje('mensaje', err.message, 'error');

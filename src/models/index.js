@@ -1,6 +1,4 @@
-
 // src/models/index.js
-
 const sequelize = require('../config/database');
 
 const Usuario = require('./Usuario');
@@ -12,8 +10,6 @@ const Disponibilidad = require('./Disponibilidad');
 const Reserva = require('./Reserva');
 const Paquete = require('./Paquete');
 const Resena = require('./Resena');
-
-// ---------- Relaciones ----------
 
 Usuario.hasOne(Proveedor, { foreignKey: 'id_usuario', onDelete: 'CASCADE' });
 Proveedor.belongsTo(Usuario, { foreignKey: 'id_usuario' });
@@ -39,57 +35,32 @@ Reserva.belongsTo(Servicio, { foreignKey: 'id_servicio' });
 Usuario.hasMany(Paquete, { foreignKey: 'id_cliente' });
 Paquete.belongsTo(Usuario, { as: 'cliente', foreignKey: 'id_cliente' });
 
-Paquete.belongsToMany(Reserva, {
-    through: 'paquete_reserva',
-    foreignKey: 'id_paquete'
-});
-
-Reserva.belongsToMany(Paquete, {
-    through: 'paquete_reserva',
-    foreignKey: 'id_reserva'
-});
+Paquete.belongsToMany(Reserva, { through: 'paquete_reserva', foreignKey: 'id_paquete' });
+Reserva.belongsToMany(Paquete, { through: 'paquete_reserva', foreignKey: 'id_reserva' });
 
 Reserva.hasOne(Resena, { foreignKey: 'id_reserva', onDelete: 'CASCADE' });
 Resena.belongsTo(Reserva, { foreignKey: 'id_reserva' });
 
-// ---------- Sincronización automática ----------
-
 async function sincronizarBaseDeDatos() {
     await sequelize.authenticate();
-    await sequelize.sync({ alter: true });
+    // IMPORTANTE: no se usa { alter: true } aquí. En SQLite (y en ciertos casos
+    // en MySQL) "alter" reconstruye tablas que ya tienen datos y claves foráneas,
+    // lo que puede provocar errores de restricción al reiniciar el servidor con
+    // datos existentes. sync() simple solo crea las tablas que faltan y no
+    // toca las que ya existen, por lo que es seguro ejecutarlo en cada arranque.
+    await sequelize.sync();
 
-    // Siembra inicial de categorías si la tabla está vacía
     const total = await CategoriaServicio.count();
-
     if (total === 0) {
         await CategoriaServicio.bulkCreate([
-            { nombre: 'Salón de eventos' },
-            { nombre: 'DJ' },
-            { nombre: 'Equipo de sonido e iluminación' },
-            { nombre: 'Catering' },
-            { nombre: 'Decoración' },
-            { nombre: 'Fotografía y video' },
-            { nombre: 'Animación' }
+            { nombre: 'Salón de eventos' }, { nombre: 'DJ' },
+            { nombre: 'Equipo de sonido e iluminación' }, { nombre: 'Catering' },
+            { nombre: 'Decoración' }, { nombre: 'Fotografía y video' }, { nombre: 'Animación' },
         ]);
-
-        console.log('Categorías iniciales registradas correctamente.');
     }
 }
 
-// ---------- Exportaciones ----------
-
 module.exports = {
-    sequelize,
-    sincronizarBaseDeDatos,
-    Usuario,
-    Proveedor,
-    CategoriaServicio,
-    Servicio,
-    Foto,
-    Disponibilidad,
-    Reserva,
-    Paquete,
-    Resena,
+    sequelize, sincronizarBaseDeDatos,
+    Usuario, Proveedor, CategoriaServicio, Servicio, Foto, Disponibilidad, Reserva, Paquete, Resena,
 };
-
-

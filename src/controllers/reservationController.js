@@ -1,12 +1,10 @@
 // src/controllers/reservationController.js
-const { Reserva, Servicio, Proveedor, Disponibilidad } = require('../models');
+const { Reserva, Servicio, Proveedor, Disponibilidad, Resena } = require('../models');
 
-// RF10 — CU08 Solicitar reserva (incluye CU16: verificar disponibilidad)
 async function solicitarReserva(req, res) {
     try {
         const { id_servicio, fecha_evento, tipo_evento, invitados, lugar, detalles } = req.body;
 
-        // RN07: datos mínimos obligatorios
         if (!id_servicio || !fecha_evento) {
             return res.status(400).json({ error: 'El servicio y la fecha del evento son obligatorios.' });
         }
@@ -19,7 +17,6 @@ async function solicitarReserva(req, res) {
             return res.status(404).json({ error: 'El servicio no existe o no está disponible.' });
         }
 
-        // CU16: verificar disponibilidad de la fecha
         const bloqueo = await Disponibilidad.findOne({
             where: { id_proveedor: servicio.id_proveedor, fecha: fecha_evento, estado: 'reservado' },
         });
@@ -37,8 +34,6 @@ async function solicitarReserva(req, res) {
             detalles,
         });
 
-        // RF17 (Could have): aquí se dispararía el correo de notificación al proveedor (CU17).
-
         return res.status(201).json({ mensaje: 'Solicitud enviada. Queda pendiente de respuesta del proveedor.', reserva });
     } catch (error) {
         console.error(error);
@@ -46,12 +41,11 @@ async function solicitarReserva(req, res) {
     }
 }
 
-// RF12 — CU10 Consultar estado de solicitudes (del cliente autenticado)
 async function misSolicitudes(req, res) {
     try {
         const solicitudes = await Reserva.findAll({
             where: { id_cliente: req.usuario.id_usuario },
-            include: [{ model: Servicio, include: [Proveedor] }],
+            include: [{ model: Servicio, include: [Proveedor] }, Resena],
             order: [['fecha_creacion', 'DESC']],
         });
         if (solicitudes.length === 0) {

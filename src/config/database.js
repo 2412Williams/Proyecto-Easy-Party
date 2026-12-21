@@ -1,7 +1,5 @@
 
-// src/config/database.js
 require('dotenv').config();
-
 const { Sequelize } = require('sequelize');
 
 let sequelize;
@@ -14,7 +12,7 @@ if (process.env.NODE_ENV === 'test') {
         logging: false,
     });
 } else {
-    // Base de datos MySQL para la aplicación normal
+    // Conexión MySQL mediante variables de entorno
     sequelize = new Sequelize(
         process.env.DB_NAME || 'easyparty',
         process.env.DB_USER || 'root',

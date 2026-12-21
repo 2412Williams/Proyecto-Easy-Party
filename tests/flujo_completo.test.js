@@ -1,7 +1,3 @@
-require('dotenv').config();
-
-process.env.JWT_SECRET = process.env.JWT_SECRET || 'EasyParty_Clave_Prueba_2026_Segura_9284';
-
 const request = require('supertest');
 const app = require('../src/app');
 const { sequelize, sincronizarBaseDeDatos, Usuario } = require('../src/models');
@@ -11,7 +7,6 @@ let idServicio, idProveedor, idReserva;
 
 beforeAll(async () => {
     await sincronizarBaseDeDatos();
-    // Creamos un administrador directamente (en la vida real, se define manualmente en producción)
     const bcrypt = require('bcrypt');
     await Usuario.create({
         nombre: 'Admin', apellido: 'Easy Party', correo: 'admin@easyparty.com',
@@ -132,4 +127,61 @@ test('RF12/CU10 - El cliente consulta el estado de su solicitud', async () => {
         .set('Authorization', `Bearer ${tokenCliente}`);
     expect(res.statusCode).toBe(200);
     expect(res.body.solicitudes[0].estado).toBe('aceptada');
+});
+
+test('RF14/CU11 - El cliente deja una reseña de una reserva aceptada', async () => {
+    const res = await request(app)
+        .post(`/api/reservas/${idReserva}/resena`)
+        .set('Authorization', `Bearer ${tokenCliente}`)
+        .send({ calificacion: 5, comentario: 'Excelente atención, muy puntuales.' });
+    expect(res.statusCode).toBe(201);
+});
+
+test('RF14 - El promedio de calificación del proveedor se actualiza', async () => {
+    const res = await request(app).get(`/api/catalogo/${idProveedor}`);
+    expect(Number(res.body.proveedor.promedio_calificacion)).toBe(5);
+});
+
+test('RN09 - No se puede reseñar la misma reserva dos veces', async () => {
+    const res = await request(app)
+        .post(`/api/reservas/${idReserva}/resena`)
+        .set('Authorization', `Bearer ${tokenCliente}`)
+        .send({ calificacion: 4 });
+    expect(res.statusCode).toBe(409);
+});
+
+test('RF08 - El proveedor sube una foto real de su negocio', async () => {
+    const buffer = Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+        'base64'
+    ); // PNG mínimo de 1x1 píxel, válido
+    const res = await request(app)
+        .post('/api/proveedor/fotos')
+        .set('Authorization', `Bearer ${tokenProveedor}`)
+        .attach('foto', buffer, 'test.png');
+    expect(res.statusCode).toBe(201);
+    expect(res.body.foto.url).toMatch(/^\/uploads\/proveedores\//);
+});
+
+test('RF08 - La foto subida aparece en el perfil público', async () => {
+    const res = await request(app).get(`/api/catalogo/${idProveedor}`);
+    expect(res.body.proveedor.Fotos.length).toBe(1);
+});
+
+test('RF08 - El proveedor guarda un video de YouTube (se normaliza a embed)', async () => {
+    const res = await request(app)
+        .put('/api/proveedor/perfil')
+        .set('Authorization', `Bearer ${tokenProveedor}`)
+        .send({ video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.proveedor.video_url).toBe('https://www.youtube.com/embed/dQw4w9WgXcQ');
+});
+
+test('RF18/CU15 - El administrador consulta el reporte general', async () => {
+    const res = await request(app)
+        .get('/api/admin/reportes')
+        .set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(res.statusCode).toBe(200);
+    expect(res.body.totalProveedoresAprobados).toBe(1);
+    expect(res.body.totalResenas).toBe(1);
 });

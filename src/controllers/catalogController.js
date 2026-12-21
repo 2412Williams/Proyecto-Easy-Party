@@ -2,8 +2,6 @@
 const { Op } = require('sequelize');
 const { Proveedor, Usuario, Servicio, CategoriaServicio, Foto, Disponibilidad, Resena } = require('../models');
 
-// RF04 / RF05 / RF06 — CU01 Consultar catálogo, CU02 Buscar y filtrar
-// Query params opcionales: nombre, categoria, ubicacion, precio_min, precio_max, fecha
 async function listarCatalogo(req, res) {
     try {
         const { nombre, categoria, ubicacion, precio_min, precio_max, fecha } = req.query;
@@ -13,7 +11,6 @@ async function listarCatalogo(req, res) {
             whereServicio.precio = {};
             if (precio_min) whereServicio.precio[Op.gte] = Number(precio_min);
             if (precio_max) whereServicio.precio[Op.lte] = Number(precio_max);
-            // A2: rango de precio inválido
             if (precio_min && precio_max && Number(precio_min) > Number(precio_max)) {
                 return res.status(400).json({ error: 'El precio mínimo no puede ser mayor al precio máximo.' });
             }
@@ -32,12 +29,11 @@ async function listarCatalogo(req, res) {
 
         const proveedores = await Proveedor.findAll({
             where: whereProveedor,
-            include: [includeServicio, { model: Foto, limit: 1 }],
+            include: [includeServicio, { model: Foto, limit: 1 }, { model: Usuario, attributes: ['correo'] }],
         });
 
         let resultado = proveedores;
 
-        // Filtrar por fecha disponible (RF06 + verificación básica de disponibilidad)
         if (fecha) {
             const ids = proveedores.map(p => p.id_proveedor);
             const ocupados = await Disponibilidad.findAll({
@@ -58,7 +54,6 @@ async function listarCatalogo(req, res) {
     }
 }
 
-// RF07 — CU03 Ver perfil del proveedor
 async function verPerfilProveedor(req, res) {
     try {
         const { id } = req.params;
@@ -91,7 +86,6 @@ async function verPerfilProveedor(req, res) {
     }
 }
 
-// RF06 — lista de categorías para alimentar el filtro del catálogo
 async function listarCategorias(req, res) {
     try {
         const categorias = await CategoriaServicio.findAll({ order: [['nombre', 'ASC']] });
