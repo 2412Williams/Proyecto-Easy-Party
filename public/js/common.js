@@ -1,19 +1,19 @@
 const API = '/api';
 
 function getSesion() {
-    const token = localStorage.getItem('ep_token');
-    const usuario = JSON.parse(localStorage.getItem('ep_usuario') || 'null');
+    const token = sessionStorage.getItem('ep_token');
+    const usuario = JSON.parse(sessionStorage.getItem('ep_usuario') || 'null');
     return token && usuario ? { token, usuario } : null;
 }
 
 function guardarSesion(token, usuario) {
-    localStorage.setItem('ep_token', token);
-    localStorage.setItem('ep_usuario', JSON.stringify(usuario));
+    sessionStorage.setItem('ep_token', token);
+    sessionStorage.setItem('ep_usuario', JSON.stringify(usuario));
 }
 
 function cerrarSesion() {
-    localStorage.removeItem('ep_token');
-    localStorage.removeItem('ep_usuario');
+    sessionStorage.removeItem('ep_token');
+    sessionStorage.removeItem('ep_usuario');
     window.location.href = 'login.html';
 }
 
